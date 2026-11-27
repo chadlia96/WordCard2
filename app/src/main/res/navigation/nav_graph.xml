@@ -18,6 +18,12 @@
         tools:layout="@layout/fragment_word_cards" />
 
     <fragment
+        android:id="@+id/nav_word_listening"
+        android:name="com.newpos.wordcard.WordListeningFragment"
+        android:label="@string/nav_word_listening"
+        tools:layout="@layout/fragment_word_listening" />
+
+    <fragment
         android:id="@+id/nav_basic_knowledge"
         android:name="com.newpos.wordcard.BasicKnowledgeListFragment"
         android:label="@string/markdown_notes"

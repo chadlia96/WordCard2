@@ -4,6 +4,7 @@
     <string name="navigation_drawer_close">关闭导航抽屉</string>
     <string name="nav_alphabet">字母表</string>
     <string name="nav_word_cards">单词卡</string>
+    <string name="nav_word_listening">单词随听</string>
     <string name="nav_basic_knowledge">基础知识</string>
     <string name="deepseek_api_key">DeepSeek API Key</string>
     <string name="save_api_key">保存</string>
@@ -16,6 +17,12 @@
     <string name="sentence_explanation_failed">例句讲解失败，请重试</string>
     <string name="playback_speed">播放语速</string>
     <string name="playback_speed_value">播放语速 %1$.1f×</string>
+    <string name="word_listening_play">播放</string>
+    <string name="word_listening_pause">暂停</string>
+    <string name="word_listening_empty">没有可朗读的俄英词对</string>
+    <string name="word_listening_load_failed">词库读取失败，请重试</string>
+    <string name="word_listening_language_unavailable">语音引擎缺少俄语或英语语音</string>
+    <string name="word_listening_speech_failed">朗读失败，请重试</string>
     <string name="speak_letter">朗读字母</string>
     <string name="speak_first_word">朗读第一个单词</string>
     <string name="speak_second_word">朗读第二个单词</string>

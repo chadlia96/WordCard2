@@ -10,6 +10,10 @@
             android:icon="@android:drawable/ic_menu_edit"
             android:title="@string/nav_word_cards" />
         <item
+            android:id="@+id/nav_word_listening"
+            android:icon="@drawable/play_sound"
+            android:title="@string/nav_word_listening" />
+        <item
             android:id="@+id/nav_basic_knowledge"
             android:icon="@android:drawable/ic_menu_info_details"
             android:title="@string/nav_basic_knowledge" />

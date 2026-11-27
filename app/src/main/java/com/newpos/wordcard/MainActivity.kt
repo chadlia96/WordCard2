@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
 
         // 配置顶级导航页面（顶级页面左上角展示抽屉汉堡图标）
         appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.nav_alphabet, R.id.nav_word_cards, R.id.nav_basic_knowledge),
+            setOf(R.id.nav_alphabet, R.id.nav_word_cards, R.id.nav_word_listening, R.id.nav_basic_knowledge),
             binding.drawerLayout
         )
 

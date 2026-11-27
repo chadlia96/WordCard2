@@ -6,8 +6,13 @@ import com.newpos.wordcard.data.AnkiDatabase
 import com.newpos.wordcard.utils.TtsUtils
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
 
 class WordCardApplication : Application() {
+    private val vocabularyInitialized = CompletableDeferred<Unit>()
+
+    internal suspend fun awaitVocabularyInitialization() = vocabularyInitialized.await()
+
     override fun onCreate() {
         super.onCreate()
         thread(name = "database-initialization") {
@@ -22,6 +27,8 @@ class WordCardApplication : Application() {
             } catch (error: Exception) {
                 // 建库事务失败会回滚，下次打开数据库时重新尝试。
                 Log.e("DatabaseInitialization", "Database initialization failed", error)
+            } finally {
+                vocabularyInitialized.complete(Unit)
             }
         }
         TtsUtils.init(this,Locale.forLanguageTag("ru"))
