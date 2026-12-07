@@ -51,6 +51,8 @@ tasks.configureEach {
 }
 
 dependencies {
+    implementation("com.tencent:mmkv:2.4.3")
+    implementation("org.eclipse.jgit:org.eclipse.jgit:6.10.1.202505221210-r")
     implementation("io.noties.markwon:core:4.6.2")
     implementation("io.noties.markwon:ext-tables:4.6.2")
     implementation(libs.androidx.room.runtime)

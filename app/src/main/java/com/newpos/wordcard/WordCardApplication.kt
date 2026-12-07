@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import com.newpos.wordcard.data.AnkiDatabase
 import com.newpos.wordcard.utils.TtsUtils
+import com.tencent.mmkv.MMKV
 import java.util.Locale
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
@@ -15,6 +16,7 @@ class WordCardApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MMKV.initialize(this)
         thread(name = "database-initialization") {
             try {
                 val database = AnkiDatabase.open(this)

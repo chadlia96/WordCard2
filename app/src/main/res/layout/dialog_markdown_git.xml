@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/markdown_git_help" />
+
+    <EditText
+        android:id="@+id/gitUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/markdown_git_url"
+        android:inputType="textUri"
+        android:text="https://gitee.com/chadlia96/geek-diary"
+        android:maxLines="1" />
+
+    <EditText
+        android:id="@+id/gitUsername"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/markdown_git_username"
+        android:inputType="text"
+        android:maxLines="1" />
+
+    <EditText
+        android:id="@+id/gitToken"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="no"
+        android:saveEnabled="false"
+        android:hint="@string/markdown_git_token"
+        android:inputType="text"
+        android:maxLines="1" />
+</LinearLayout>
