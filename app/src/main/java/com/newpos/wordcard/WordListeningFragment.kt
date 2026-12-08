@@ -1,13 +1,19 @@
 package com.newpos.wordcard
 
+import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isGone
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.slider.LabelFormatter
+import com.google.android.material.slider.Slider
 import com.newpos.wordcard.data.ListeningQueue
 import com.newpos.wordcard.data.readListeningQueue
 import com.newpos.wordcard.databinding.FragmentWordListeningBinding
@@ -26,6 +32,21 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
     private var wordLoad: Job? = null
     private var speech: ListeningTts? = null
     private var playback: Job? = null
+    private var singleSpeak: Job? = null
+    private var playbackSpeedDialog: AlertDialog? = null
+
+    private val isPlaying: Boolean
+        get() = playback?.isActive == true
+
+    private val preferences by lazy {
+        requireContext().applicationContext.getSharedPreferences("word_cards", Context.MODE_PRIVATE)
+    }
+
+    private var playbackSpeed: Float
+        get() = preferences.getFloat(PLAYBACK_SPEED, 1f)
+        set(value) {
+            preferences.edit().putFloat(PLAYBACK_SPEED, value).apply()
+        }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -33,6 +54,9 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         binding = page
         speech = ListeningTts(requireContext())
         prepareWords()
+        page.playbackSpeed.setOnClickListener { showPlaybackSpeed() }
+        page.russianWord.setOnClickListener { onRussianWordClick() }
+        page.englishTranslation.setOnClickListener { onEnglishTranslationClick() }
         page.listeningPlay.setOnClickListener { startPlayback() }
         page.listeningPause.setOnClickListener { pausePlayback() }
         updatePlaybackButtons(playing = false)
@@ -45,6 +69,10 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
 
     override fun onDestroyView() {
         // pausePlayback()
+        playbackSpeedDialog?.dismiss()
+        playbackSpeedDialog = null
+        singleSpeak?.cancel()
+        singleSpeak = null
         speech?.close()
         speech = null
         wordLoad?.cancel()
@@ -67,7 +95,64 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         }
     }
 
+    private fun showPlaybackSpeed() {
+        val slider = Slider(requireContext()).apply {
+            valueFrom = 0.5f
+            valueTo = 2f
+            stepSize = 0.1f
+            value = playbackSpeed.coerceIn(0.5f, 2f)
+            labelBehavior = LabelFormatter.LABEL_GONE
+            contentDescription = getString(R.string.playback_speed)
+        }
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.playback_speed_value, slider.value))
+            .setView(slider)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        slider.addOnChangeListener { _, speed, fromUser ->
+            if (fromUser) {
+                playbackSpeed = speed
+                dialog.setTitle(getString(R.string.playback_speed_value, speed))
+            }
+        }
+        dialog.setOnDismissListener { playbackSpeedDialog = null }
+        playbackSpeedDialog = dialog
+        dialog.show()
+    }
+
+    private fun onRussianWordClick() {
+        if (isPlaying) return
+        val word = words?.current ?: return
+        singleSpeak?.cancel()
+        singleSpeak = viewLifecycleOwner.lifecycleScope.launch {
+            val tts = ensureSpeechReady() ?: return@launch
+            when (tts.speak(word.russian, RUSSIAN, playbackSpeed)) {
+                ListeningTts.Result.COMPLETED -> Unit
+                ListeningTts.Result.LANGUAGE_UNAVAILABLE ->
+                    showMessage(R.string.word_listening_language_unavailable)
+                ListeningTts.Result.ERROR -> showMessage(R.string.word_listening_speech_failed)
+            }
+        }
+    }
+
+    private fun onEnglishTranslationClick() {
+        if (isPlaying) return
+    }
+
+    private suspend fun ensureSpeechReady(): ListeningTts? {
+        val tts = speech ?: ListeningTts(requireContext()).also { speech = it }
+        if (!tts.awaitReady()) {
+            tts.close()
+            speech = null
+            showMessage(R.string.word_listening_speech_failed)
+            return null
+        }
+        return tts
+    }
+
     private fun startPlayback() {
+        singleSpeak?.cancel()
+        singleSpeak = null
         updatePlaybackButtons(playing = true)
         playback = viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -79,6 +164,8 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
     }
 
     private fun pausePlayback() {
+        singleSpeak?.cancel()
+        singleSpeak = null
         playback?.cancel()
         playback = null
         speech?.stop()
@@ -99,18 +186,13 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         val queue = words ?: return showMessage(R.string.word_listening_load_failed)
         if (queue.current == null) return showMessage(R.string.word_listening_empty)
 
-        val tts = speech ?: ListeningTts(requireContext()).also { speech = it }
-        if (!tts.awaitReady()) {
-            tts.close()
-            speech = null
-            return showMessage(R.string.word_listening_speech_failed)
-        }
+        val tts = ensureSpeechReady() ?: return
 
         while (true) {
             val word = queue.current ?: return
             for (language in LANGUAGES) {
                 val text = if (language == RUSSIAN) word.russian else word.english
-                when (tts.speak(text, language)) {
+                when (tts.speak(text, language, playbackSpeed)) {
                     ListeningTts.Result.COMPLETED -> Unit
                     ListeningTts.Result.LANGUAGE_UNAVAILABLE ->
                         return showMessage(R.string.word_listening_language_unavailable)
@@ -125,8 +207,11 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
 
     private fun showCurrentWord() {
         val word = words?.current ?: return
-        binding?.russianWord?.text = word.russian
-        binding?.englishTranslation?.text = word.english
+        val page = binding ?: return
+        page.russianWord.text = word.russian
+        page.partOfSpeech.text = word.partOfSpeech
+        page.partOfSpeech.isGone = word.partOfSpeech.isBlank()
+        page.englishTranslation.text = word.english
     }
 
     private fun showMessage(@StringRes message: Int) {
@@ -134,6 +219,7 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
     }
 
     private companion object {
+        const val PLAYBACK_SPEED = "playbackSpeed"
         val RUSSIAN: Locale = Locale.forLanguageTag("ru")
         val LANGUAGES = listOf(RUSSIAN, Locale.ENGLISH, RUSSIAN, Locale.ENGLISH)
     }

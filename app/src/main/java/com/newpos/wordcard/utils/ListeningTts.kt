@@ -41,8 +41,9 @@ internal class ListeningTts(context: Context) {
         return ready && engine.setOnUtteranceProgressListener(listener) == TextToSpeech.SUCCESS
     }
 
-    suspend fun speak(text: String, language: Locale): Result {
+    suspend fun speak(text: String, language: Locale, speechRate: Float = 1f): Result {
         if (engine.setLanguage(language) < TextToSpeech.LANG_AVAILABLE) return Result.LANGUAGE_UNAVAILABLE
+        engine.setSpeechRate(speechRate)
 
         val request = Request("listening_${nextId++}")
         pending = request

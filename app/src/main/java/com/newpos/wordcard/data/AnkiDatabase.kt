@@ -7,8 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [AnkiCardEntity::class],
-    version = 4,
+    entities = [AnkiCardEntity::class, ListeningWordEntity::class],
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(CardContentConverters::class)

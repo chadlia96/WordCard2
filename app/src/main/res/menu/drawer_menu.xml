@@ -3,11 +3,11 @@
     <group android:checkableBehavior="single">
         <item
             android:id="@+id/nav_alphabet"
-            android:icon="@android:drawable/ic_menu_agenda"
+            android:icon="@drawable/ru_letters_icon"
             android:title="@string/nav_alphabet" />
         <item
             android:id="@+id/nav_word_cards"
-            android:icon="@android:drawable/ic_menu_edit"
+            android:icon="@drawable/word_card_page"
             android:title="@string/nav_word_cards" />
         <item
             android:id="@+id/nav_word_listening"
@@ -15,7 +15,7 @@
             android:title="@string/nav_word_listening" />
         <item
             android:id="@+id/nav_basic_knowledge"
-            android:icon="@android:drawable/ic_menu_info_details"
+            android:icon="@drawable/documents"
             android:title="@string/nav_basic_knowledge" />
     </group>
     <item

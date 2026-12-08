@@ -3,37 +3,66 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:tools="http://schemas.android.com/tools"
     android:orientation="vertical"
     android:padding="16dp">
 
-    <ScrollView
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/playback_speed"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="end"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/playback_speed"
+        app:srcCompat="@drawable/outline_bolt_boost_24"
+        app:tint="?attr/colorPrimary" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:gravity="center"
+        android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/part_of_speech"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="-60dp"
             android:gravity="center"
-            android:orientation="vertical">
+            tools:text = "adjective"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorPrimary" />
 
-            <TextView
-                android:id="@+id/russian_word"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/russian_word"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:gravity="center"
+            android:singleLine="false"
+            android:textAllCaps="false"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="36sp"
+            app:cornerRadius="8dp"
+            tools:text="блестя́щий" />
 
-            <TextView
-                android:id="@+id/english_translation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-        </LinearLayout>
-    </ScrollView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/english_translation"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:singleLine="false"
+            android:textAllCaps="false"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurface"
+            app:cornerRadius="8dp"
+            tools:text="brilliant" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
