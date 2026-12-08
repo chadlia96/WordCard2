@@ -1,13 +1,26 @@
 package com.newpos.wordcard
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -34,6 +47,22 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
     private var playback: Job? = null
     private var singleSpeak: Job? = null
     private var playbackSpeedDialog: AlertDialog? = null
+    private var notificationVisible = false
+    private var notificationReceiverRegistered = false
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted && notificationVisible) updateNotification(isPlaying)
+        }
+
+    private val notificationActionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                ACTION_PLAY -> if (!isPlaying) startPlayback()
+                ACTION_PAUSE -> if (isPlaying) pausePlayback()
+            }
+        }
+    }
 
     private val isPlaying: Boolean
         get() = playback?.isActive == true
@@ -53,6 +82,8 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         val page = FragmentWordListeningBinding.bind(view)
         binding = page
         speech = ListeningTts(requireContext())
+        createNotificationChannel()
+        registerNotificationActionReceiver()
         prepareWords()
         page.playbackSpeed.setOnClickListener { showPlaybackSpeed() }
         page.russianWord.setOnClickListener { onRussianWordClick() }
@@ -69,6 +100,8 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
 
     override fun onDestroyView() {
         // pausePlayback()
+        unregisterNotificationActionReceiver()
+        cancelPlaybackNotification()
         playbackSpeedDialog?.dismiss()
         playbackSpeedDialog = null
         singleSpeak?.cancel()
@@ -153,14 +186,20 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
     private fun startPlayback() {
         singleSpeak?.cancel()
         singleSpeak = null
+        notificationVisible = true
+        requestNotificationPermissionIfNeeded()
         updatePlaybackButtons(playing = true)
         playback = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 playWords()
             } finally {
-                if (isActive) updatePlaybackButtons(playing = false)
+                if (isActive) {
+                    updatePlaybackButtons(playing = false)
+                    if (notificationVisible) updateNotification(playing = false)
+                }
             }
         }
+        updateNotification(playing = true)
     }
 
     private fun pausePlayback() {
@@ -170,6 +209,96 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         playback = null
         speech?.stop()
         updatePlaybackButtons(playing = false)
+        if (notificationVisible) updateNotification(playing = false)
+    }
+
+    private fun createNotificationChannel() {
+        val manager = requireContext().getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            getString(R.string.nav_word_listening),
+            NotificationManager.IMPORTANCE_LOW
+        )
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun registerNotificationActionReceiver() {
+        if (notificationReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(ACTION_PLAY)
+            addAction(ACTION_PAUSE)
+        }
+        ContextCompat.registerReceiver(
+            requireContext().applicationContext,
+            notificationActionReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        notificationReceiverRegistered = true
+    }
+
+    private fun unregisterNotificationActionReceiver() {
+        if (!notificationReceiverRegistered) return
+        requireContext().applicationContext.unregisterReceiver(notificationActionReceiver)
+        notificationReceiverRegistered = false
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(
+                requireContext(),
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun updateNotification(playing: Boolean) {
+        val appContext = context?.applicationContext ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                appContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val contentIntent = PendingIntent.getActivity(
+            appContext,
+            0,
+            Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val actionIntent = PendingIntent.getBroadcast(
+            appContext,
+            1,
+            Intent(if (playing) ACTION_PAUSE else ACTION_PLAY).setPackage(appContext.packageName),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(appContext, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.play_sound)
+            .setContentTitle(words?.current?.russian ?: getString(R.string.nav_word_listening))
+            .setContentText(words?.current?.english.orEmpty())
+            .setContentIntent(contentIntent)
+            .setOngoing(playing)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(
+                if (playing) R.drawable.btn_pause else R.drawable.btn_play,
+                getString(if (playing) R.string.word_listening_pause else R.string.word_listening_play),
+                actionIntent
+            )
+            .build()
+        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, notification)
+    }
+
+    private fun cancelPlaybackNotification() {
+        notificationVisible = false
+        val appContext = context?.applicationContext ?: return
+        NotificationManagerCompat.from(appContext).cancel(NOTIFICATION_ID)
     }
 
     private fun updatePlaybackButtons(playing: Boolean) {
@@ -212,6 +341,7 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
         page.partOfSpeech.text = word.partOfSpeech
         page.partOfSpeech.isGone = word.partOfSpeech.isBlank()
         page.englishTranslation.text = word.english
+        if (notificationVisible) updateNotification(isPlaying)
     }
 
     private fun showMessage(@StringRes message: Int) {
@@ -220,6 +350,10 @@ class WordListeningFragment : Fragment(R.layout.fragment_word_listening) {
 
     private companion object {
         const val PLAYBACK_SPEED = "playbackSpeed"
+        const val NOTIFICATION_CHANNEL_ID = "word_listening_playback"
+        const val NOTIFICATION_ID = 1001
+        const val ACTION_PLAY = "com.newpos.wordcard.action.LISTENING_PLAY"
+        const val ACTION_PAUSE = "com.newpos.wordcard.action.LISTENING_PAUSE"
         val RUSSIAN: Locale = Locale.forLanguageTag("ru")
         val LANGUAGES = listOf(RUSSIAN, Locale.ENGLISH, RUSSIAN, Locale.ENGLISH)
     }

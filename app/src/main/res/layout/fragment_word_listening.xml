@@ -79,7 +79,7 @@
             android:contentDescription="@string/word_listening_play"
             android:padding="4dp"
             android:scaleType="fitCenter"
-            app:srcCompat="@drawable/words_listening_play" />
+            app:srcCompat="@drawable/btn_play" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/listening_pause"
@@ -90,6 +90,6 @@
             android:contentDescription="@string/word_listening_pause"
             android:padding="4dp"
             android:scaleType="fitCenter"
-            app:srcCompat="@drawable/words_listening_pause" />
+            app:srcCompat="@drawable/btn_pause" />
     </LinearLayout>
 </LinearLayout>
